@@ -1,37 +1,31 @@
 package main
 
 import (
-	"net/http"
-	"time"
 	"log"
+
+	"github.com/ale/go_project/internal/env"
+	"github.com/ale/go_project/internal/store"
 )
+func main() {
 
-type application struct {
-	config config
-}
+	cfg := config{
+		addr: env.GetString("ADDR", ":8080"),
+	}
 
-type config struct {
-	addr  string
-}
+	store := store.NewPostgresStorage(nil)
+	
+	app := &application{
+		config: cfg,
+		store: store,
+	}
 
-func (app *application) mount() *http.ServeMux {
-	mux := http.NewServeMux()
+	
+	mux := app.mount()
 
-	mux.HandleFunc("GET /v1/health", app.healthCheck)
+	err := app.run(mux)
 
-	return mux
-}
+	if err != nil {
+		log.Fatal(err)
+	}
 
-func (app *application) run(mux *http.ServeMux) error{
-    
-	srv := &http.Server{
-    Addr:         app.config.addr,
-    Handler:      mux,
-    ReadTimeout:  30 * time.Second,
-    WriteTimeout: 10 * time.Second,
-    IdleTimeout:  2 * time.Minute,
-}
-    log.Printf("server listening on %s", app.config.addr)
-
-	return srv.ListenAndServe()
 }
