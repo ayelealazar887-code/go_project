@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
 	"github.com/ale/go_project/internal/db"
@@ -12,10 +13,10 @@ func main() {
 	cfg := config{
 		addr: env.GetString("ADDR", ":8080"),
 		db  : dbConfig{
-			addr: env.GetString("DB_ADDR", "postgres://user:adminpassword@localhost/social?sslmode=disable"),
+			addr: env.GetString("DB_ADDR", "postgres://admin:admin@localhost:5432/social?sslmode=disable"),
 			maxOpenConns: env.GetInt("DB_MAX_OPEN_CONNS", 30),
 			maxIdleConns: env.GetInt("DB_MAX_IDLE_CONNS", 30),
-			maxIdleTime: env.GetString("DB_MAX_IDLE_TIME", "15min"),
+			maxIdleTime: env.GetString("DB_MAX_IDLE_TIME", "15m"),
 		},
 	}
     db, err := db.New(
@@ -27,6 +28,8 @@ func main() {
 	if err != nil {
 		log.Panic(err)
 	}
+	defer db.Close()
+	fmt.Println("database connection pool established")
 	store := store.NewPostgresStorage(db)
 	
 	app := &application{
